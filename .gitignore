@@ -1,0 +1,27 @@
+# 🔒 Fichiers sensibles
+.env
+**/.env
+
+# 🧪 Environnements virtuels Python
+env/
+venv/
+.venv/
+ENV/
+
+# 🧹 Cache et fichiers compilés Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 🗃️ Bases de données locales et fichiers temporaires
+*.sqlite3
+*.log
+*.db
+
+# 🧰 Fichiers systèmes / IDE
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
