@@ -3,7 +3,7 @@ from django.core.mail import send_mail
 
 
 def send_account_created_email(user, plain_password: str) -> None:
-    subject = 'Votre compte est activé — pointage'
+    subject = 'Votre compte est activé (VoteLedger)'
     body = (
         f'Bonjour {user.first_name},\n\n'
         'Votre compte a été créé et activé par un administrateur.\n\n'

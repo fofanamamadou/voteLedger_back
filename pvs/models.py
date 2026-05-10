@@ -1,6 +1,21 @@
 from django.db import models
 import hashlib
 
+class Candidate(models.Model):
+    nom_complet = models.CharField(max_length=255, unique=True, verbose_name="Nom complet")
+    is_active = models.BooleanField(default=True, verbose_name="Actif")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.nom_complet
+
+    class Meta:
+        verbose_name = "Candidat"
+        verbose_name_plural = "Candidats"
+        ordering = ['nom_complet']
+
+
 class PV(models.Model):
     numero_pv = models.CharField(max_length=100, unique=True, verbose_name="Numéro PV")
     bureau_vote = models.CharField(max_length=255, verbose_name="Bureau de vote")
@@ -23,6 +38,15 @@ class PV(models.Model):
     fichier_pv = models.FileField(upload_to='pvs/%Y/%m/%d/')
     hash_pv = models.CharField(max_length=64, blank=True, null=True)
     transaction_hash = models.CharField(max_length=100, blank=True, null=True)
+    
+    # Suivi et Validation
+    STATUS_CHOICES = (
+        ('SOUMIS', 'Soumis'),
+        ('VALIDE', 'Validé'),
+        ('REJETE', 'Rejeté'),
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='SOUMIS')
+    agent = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='pvs_soumis')
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

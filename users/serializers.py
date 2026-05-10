@@ -11,8 +11,11 @@ from .models import User
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ('id', 'first_name', 'last_name', 'email', 'is_admin')
-        read_only_fields = fields
+        fields = (
+            'id', 'first_name', 'last_name', 'email', 'role', 
+            'telephone', 'bureau_vote', 'created_by', 'is_admin', 'is_active'
+        )
+        read_only_fields = ('id', 'is_admin', 'role', 'created_by')
 
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -27,11 +30,61 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class AdminUserCreateSerializer(serializers.ModelSerializer):
+    """Pour la création de Présidents de Centre par l'Administrateur."""
     class Meta:
         model = User
-        fields = ('email', 'first_name', 'last_name', 'is_admin')
+        fields = ('email', 'first_name', 'last_name')
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('Un utilisateur avec cet e-mail existe déjà.')
+        return value
+
+    def create(self, validated_data):
+        from .emails import send_account_created_email
+        from .utils import generate_temp_password
+
+        email = validated_data['email']
+        role = 'PRESIDENT'
+        
+        draft = User(
+            email=email,
+            first_name=validated_data['first_name'],
+            last_name=validated_data['last_name'],
+        )
+        plain = generate_temp_password(8, draft)
+        user = User.objects.create_user(
+            email=email,
+            password=plain,
+            first_name=validated_data['first_name'],
+            last_name=validated_data['last_name'],
+            role=role,
+            is_active=True,
+            created_by=self.context['request'].user if 'request' in self.context else None
+        )
+        try:
+            send_account_created_email(user, plain)
+        except Exception:
+            user.delete()
+            raise serializers.ValidationError(
+                {
+                    'detail': (
+                        'Création annulée : l’e-mail de bienvenue n’a pas pu être envoyé. '
+                        'Vérifiez la configuration SMTP ou réessayez plus tard.'
+                    )
+                }
+            ) from None
+        return user
+
+
+class AgentUserCreateSerializer(serializers.ModelSerializer):
+    """Pour la création d'Agents Électoraux par les Présidents de Centre."""
+    class Meta:
+        model = User
+        fields = ('email', 'first_name', 'last_name', 'telephone', 'bureau_vote')
         extra_kwargs = {
-            'is_admin': {'default': False, 'required': False},
+            'telephone': {'required': True},
+            'bureau_vote': {'required': True},
         }
 
     def validate_email(self, value):
@@ -44,7 +97,8 @@ class AdminUserCreateSerializer(serializers.ModelSerializer):
         from .utils import generate_temp_password
 
         email = validated_data['email']
-        is_admin = validated_data.get('is_admin', False)
+        role = 'AGENT'
+        
         draft = User(
             email=email,
             first_name=validated_data['first_name'],
@@ -56,7 +110,11 @@ class AdminUserCreateSerializer(serializers.ModelSerializer):
             password=plain,
             first_name=validated_data['first_name'],
             last_name=validated_data['last_name'],
-            is_admin=is_admin,
+            telephone=validated_data.get('telephone'),
+            bureau_vote=validated_data.get('bureau_vote'),
+            role=role,
+            is_active=True,
+            created_by=self.context['request'].user if 'request' in self.context else None
         )
         try:
             send_account_created_email(user, plain)

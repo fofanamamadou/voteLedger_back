@@ -32,8 +32,18 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
+    ROLE_CHOICES = (
+        ('ADMIN', 'Administrateur'),
+        ('PRESIDENT', 'Président de Centre'),
+        ('AGENT', 'Agent Électoral'),
+    )
+
     username = None
     email = models.EmailField('adresse e-mail', unique=True)
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='AGENT')
+    telephone = models.CharField(max_length=20, blank=True, null=True)
+    bureau_vote = models.CharField(max_length=255, blank=True, null=True)
+    created_by = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='created_users')
     is_admin = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
