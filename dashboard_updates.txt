@@ -28,11 +28,14 @@ Aucun changement de structure nécessaire. Les champs attendus par le frontend s
 ---
 
 ### 3. Endpoint : GET /api/dashboard/map/
-MISE À JOUR : Chaque objet région contient maintenant un champ `resultats` avec les voix détaillées par candidat dans cette région. Le modal peut maintenant afficher le classement complet.
+MISE À JOUR IMPORTANTE : 
+1. **Détail par candidat** : Chaque objet région contient maintenant un champ `resultats` avec les voix détaillées par candidat.
+2. **Filtrage par région** : Vous pouvez passer le nom de la région en paramètre (ex: `GET /api/dashboard/map/?region=Kayes`). Cela retournera soit les données complètes de la région, soit un objet structuré avec `"has_data": false` si aucun PV n'a été validé pour cette région. Cela permet au frontend d'afficher "0 voix" plutôt que les données globales.
 
   [
     {
       "region": "Kayes",
+      "has_data": true,
       "participation_rate": 45.2,
       "total_votes": 125000,
       "winner": "Candidat X",
@@ -40,8 +43,7 @@ MISE À JOUR : Chaque objet région contient maintenant un champ `resultats` ave
         "Candidat X": 72000,
         "Candidat Y": 53000
       },
-      "pv_count": 45,
-      "pv_total": 45
+      "pv_count": 45
     },
     ...
   ]

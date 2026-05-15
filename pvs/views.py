@@ -129,35 +129,60 @@ class DashboardViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=['get'], url_path='map')
     def map_data(self, request):
+        """
+        Données cartographiques par région.
+        - Sans paramètre : retourne toutes les régions ayant des PVs validés.
+        - Avec ?region=<nom> : retourne les données uniquement pour cette région,
+          ou un objet vide si elle n'a pas de PVs validés.
+        """
         valid_pvs = PV.objects.filter(status='VALIDE')
-        regions_summary = valid_pvs.values('region').annotate(
-            total_inscrits=Sum('nombre_inscrits'),
-            total_votants=Sum('nombre_votants'),
-            total_votes_exprimes=Sum('suffrages_exprimes'),
-            pv_count=Count('id')
-        )
-        results_by_region = []
-        for reg in regions_summary:
-            region_name = reg['region']
-            pvs_region = valid_pvs.filter(region=region_name).only('resultats')
+        region_filter = request.query_params.get('region', None)
+
+        def build_region_data(region_name):
+            pvs_region = valid_pvs.filter(region=region_name)
             region_results = {}
+            total_inscrits = 0
+            total_votants = 0
+            total_exprimes = 0
+
             for pv in pvs_region:
+                total_inscrits += pv.nombre_inscrits or 0
+                total_votants += pv.nombre_votants or 0
+                total_exprimes += pv.suffrages_exprimes or 0
                 for cand, voices in pv.resultats.items():
                     region_results[cand] = region_results.get(cand, 0) + voices
-            winner = max(region_results, key=region_results.get) if region_results else None
-            participation = 0
-            if reg['total_inscrits'] and reg['total_inscrits'] > 0:
-                participation = round((reg['total_votants'] / reg['total_inscrits']) * 100, 2)
-            results_by_region.append({
+
+            winner = None
+            if region_results:
+                max_votes = max(region_results.values())
+                if max_votes > 0:
+                    winners = [c for c, v in region_results.items() if v == max_votes]
+                    if len(winners) > 1:
+                        winner = f"Égalité ({', '.join(winners)})"
+                    else:
+                        winner = winners[0]
+            
+            participation = round((total_votants / total_inscrits) * 100, 2) if total_inscrits > 0 else 0
+            pv_count = pvs_region.count()
+
+            return {
                 "region": region_name,
+                "has_data": pv_count > 0,
                 "participation_rate": participation,
-                "total_votes": reg['total_votes_exprimes'],
+                "total_votes": total_exprimes,
                 "winner": winner,
                 "resultats": region_results,
-                "pv_count": reg['pv_count'],
-                "pv_total": reg['pv_count']
-            })
-        return Response(results_by_region)
+                "pv_count": pv_count,
+            }
+
+        # ── Mode région spécifique (/api/dashboard/map/?region=Kayes)
+        if region_filter:
+            return Response(build_region_data(region_filter))
+
+        # ── Mode liste : toutes les régions avec des données validées
+        regions = valid_pvs.values_list('region', flat=True).distinct()
+        return Response([build_region_data(r) for r in regions])
+
 
     @action(detail=False, methods=['get'], url_path='candidates')
     def candidates_ranking(self, request):
