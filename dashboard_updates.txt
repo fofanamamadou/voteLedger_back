@@ -1,0 +1,72 @@
+# VoteLedger Backend – Mises à Jour Dashboard (Frontend Integration Update)
+Date : 2026-05-15
+
+## Résumé des modifications
+
+### 1. Accès Public (sans authentification)
+Les trois endpoints du Dashboard sont désormais accessibles en public. Aucun header `Authorization` n'est nécessaire.
+
+  GET /api/dashboard/stats/
+  GET /api/dashboard/map/
+  GET /api/dashboard/candidates/
+
+---
+
+### 2. Endpoint : GET /api/dashboard/candidates/
+Aucun changement de structure nécessaire. Les champs attendus par le frontend sont bien présents :
+
+  [
+    {
+      "name": "Candidat A",        <-- Nom du candidat
+      "voices": 1250000,           <-- Total des voix nationales
+      "percentage": 42.5,          <-- Part des suffrages exprimés
+      "photo": "http://..."        <-- URL absolue de la photo/logo (ou null)
+    },
+    ...
+  ]
+
+---
+
+### 3. Endpoint : GET /api/dashboard/map/
+MISE À JOUR : Chaque objet région contient maintenant un champ `resultats` avec les voix détaillées par candidat dans cette région. Le modal peut maintenant afficher le classement complet.
+
+  [
+    {
+      "region": "Kayes",
+      "participation_rate": 45.2,
+      "total_votes": 125000,
+      "winner": "Candidat X",
+      "resultats": {
+        "Candidat X": 72000,
+        "Candidat Y": 53000
+      },
+      "pv_count": 45,
+      "pv_total": 45
+    },
+    ...
+  ]
+
+---
+
+### 4. Endpoint : GET /api/dashboard/stats/
+Structure inchangée, pour référence :
+
+  {
+    "total_inscrits": 8000000,
+    "total_votants": 4500000,
+    "participation_rate": 56.25,
+    "bulletins_nuls": 120000,
+    "suffrages_exprimes": 4380000,
+    "results_nationaux": {
+      "Candidat A": 1250000,
+      "Candidat B": 900000
+    },
+    "pv_count": 1200
+  }
+
+---
+
+### Notes importantes
+- Seuls les PV ayant le statut `VALIDE` sont pris en compte dans tous les calculs.
+- `photo` dans /api/dashboard/candidates/ peut être `null` si aucune image n'a été uploadée pour ce candidat.
+- Gérer ce cas côté frontend avec une image de substitution (placeholder).

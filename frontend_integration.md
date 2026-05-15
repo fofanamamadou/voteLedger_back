@@ -76,9 +76,12 @@ Ce document récapitule les points d'entrée (endpoints), les rôles et les stru
 - **Lister les Candidats** : `GET /api/candidates/` (Tous les candidats)
 - **Lister les Candidats ACTIFS** : `GET /api/candidates/active/` (Uniquement ceux activés, idéal pour les formulaires)
 - **Ajouter un Candidat** : `POST /api/candidates/` (Admin uniquement)
-  - **Data** : `{ "nom_complet": "..." }`
-- **Modifier un Candidat** : `PATCH /api/candidates/{id}/` (Admin uniquement)
+  - **Format** : `multipart/form-data`
+  - **Data** : `nom_complet` (string) + `photo` (fichier image, optionnel)
+- **Modifier un Candidat** : `PATCH /api/candidates/{id}/` (Admin uniquement, même format multipart)
 - **Activer/Désactiver** : `POST /api/candidates/{id}/toggle-active/` (Admin uniquement)
+
+> La réponse de chaque candidat contient désormais un champ `photo` avec l'URL complète de l'image (ou `null` si aucune photo n'est définie).
 
 ## 8. Gestion des Procès-Verbaux (PVs)
 **Base URL** : `/api/pvs/`
@@ -88,19 +91,34 @@ Ce document récapitule les points d'entrée (endpoints), les rôles et les stru
   - **Présidents** : Reçoivent les PVs de leurs agents associés.
 - **Soumettre un PV** (Agent) : `POST /api/pvs/`
   - **Data** (Multipart/Form-data) :
-    - `numero_pv` : "..."
-    - `commune`, `region`, `date_vote`, `heure_ouverture`, `heure_fermeture`
-    - `nombre_inscrits`, `nombre_votants`, `bulletins_nuls`
-    - `resultats` : `{"Nom du Candidat Actif": 100, ...}`
-    - `fichier_pv` : Fichier image/pdf
-  - *Note : `agent` et `bureau_vote` sont auto-remplis. Les noms des candidats dans `resultats` doivent correspondre à des candidats actifs system-wide.*
-- **Détails d'un PV** : `GET /api/pvs/{id}/`
+    - `numero_pv`, `commune`, `region`, `date_vote`, `heure_ouverture`, `heure_fermeture`, `nombre_inscrits`, `nombre_votants`, `bulletins_nuls`
+    - `resultats` : `{"Candidat": Voix, ...}`
+    - `fichier_pv` : Image/PDF
+  - *Note : `agent` et `bureau_vote` sont auto-remplis.*
+- **Détails d'un PV** : `GET /api/pvs/{id}/` (Inclut désormais `motif_rejet`)
 - **Valider un PV** (Président) : `POST /api/pvs/{id}/validate/`
   - Change le statut de `SOUMIS` à `VALIDE`.
 - **Rejeter un PV** (Président) : `POST /api/pvs/{id}/reject/`
+  - **Payload** : `{ "motif": "Raison du rejet..." }`
   - Change le statut de `SOUMIS` à `REJETE`.
+- **Lister les CONTENTIEUX** (Admin) : `GET /api/pvs/rejected/`
+  - Retourne la liste complète des PVs rejetés avec leurs motifs.
 
 ### Statuts des PVs
-- `SOUMIS` : PV envoyé par l'agent, en attente de validation par le président.
-- `VALIDE` : PV vérifié et validé par le président.
-- `REJETE` : PV invalidé par le président (nécessite correction ou signalement).
+- `SOUMIS` : PV envoyé par l'agent.
+- `VALIDE` : PV validé par le président.
+- `REJETE` : PV invalidé par le président (champ `motif_rejet` rempli).
+
+## 9. Dashboard National (Données Réelles)
+**Base URL** : `/api/dashboard/`
+
+- **Statistiques Globales** : `GET /api/dashboard/stats/`
+  - Retourne : `total_inscrits`, `total_votants`, `participation_rate`, `results_nationaux` (voix cumulées), etc.
+- **Carte des Régions** : `GET /api/dashboard/map/`
+  - Retourne un tableau d'objets par région avec `winner`, `participation_rate`, et `votes_count`.
+- **Classement des Candidats** : `GET /api/dashboard/candidates/`
+  - Retourne la liste des candidats triée par nombre de voix nationales.
+
+*Note : Ces données ne sont calculées qu'à partir des PV ayant le statut `VALIDE`.*
+
+Pour plus de détails techniques, voir [dashboard_integration.txt](file:///c:/Users/Administrator/Desktop/devfreelance/VoteLedger/voteLeager_back/dashboard_integration.txt).

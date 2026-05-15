@@ -4,7 +4,7 @@ from .models import PV, Candidate
 class CandidateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Candidate
-        fields = ('id', 'nom_complet', 'is_active', 'created_at', 'updated_at')
+        fields = ('id', 'nom_complet', 'photo', 'is_active', 'created_at', 'updated_at')
         read_only_fields = ('id', 'created_at', 'updated_at')
 
 
@@ -15,7 +15,7 @@ class PVSerializer(serializers.ModelSerializer):
     class Meta:
         model = PV
         fields = '__all__'
-        read_only_fields = ('hash_pv', 'transaction_hash', 'suffrages_exprimes', 'status', 'agent', 'bureau_vote')
+        read_only_fields = ('hash_pv', 'transaction_hash', 'suffrages_exprimes', 'status', 'agent', 'bureau_vote', 'motif_rejet')
 
     def validate(self, data):
         """Validation personnalisée."""

@@ -3,6 +3,7 @@ import hashlib
 
 class Candidate(models.Model):
     nom_complet = models.CharField(max_length=255, unique=True, verbose_name="Nom complet")
+    photo = models.ImageField(upload_to='candidates_photos/', null=True, blank=True, verbose_name="Photo ou logo du parti")
     is_active = models.BooleanField(default=True, verbose_name="Actif")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -47,6 +48,7 @@ class PV(models.Model):
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='SOUMIS')
     agent = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='pvs_soumis')
+    motif_rejet = models.TextField(blank=True, null=True, verbose_name="Motif du rejet")
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

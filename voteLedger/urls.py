@@ -8,7 +8,7 @@ from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from rest_framework.routers import DefaultRouter
-from pvs.views import CandidateViewSet, PVViewSet
+from pvs.views import CandidateViewSet, DashboardViewSet, PVViewSet
 from users.views import (
     AgentViewSet,
     ChangePasswordView,
@@ -23,6 +23,7 @@ router = DefaultRouter()
 router.register(r'admin/presidents', PresidentViewSet, basename='admin-presidents')
 router.register(r'president/agents', AgentViewSet, basename='president-agents')
 router.register(r'candidates', CandidateViewSet, basename='candidates')
+router.register(r'dashboard', DashboardViewSet, basename='dashboard')
 router.register(r'pvs', PVViewSet, basename='pvs')
 
 urlpatterns = [

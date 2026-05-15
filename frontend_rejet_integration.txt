@@ -1,0 +1,47 @@
+# Intégration Frontend : Gestion des Rejets de PV
+
+Ce document décrit les modifications apportées aux API pour la gestion des motifs de rejet et la consultation des PVs rejetés.
+
+## 1. Rejeter un PV (Président)
+**Endpoint** : `POST /api/pvs/{id}/reject/`
+
+Le backend attend désormais un motif obligatoire lors de l'appel à cette API.
+
+- **Payload JSON attendu** :
+```json
+{
+  "motif": "La signature de l'agent est illisible ou manquante sur le document scanné."
+}
+```
+
+- **Réponse (200 OK)** :
+```json
+{
+  "detail": "PV rejeté avec succès.",
+  "status": "REJETE",
+  "motif_rejet": "La signature de l'agent est illisible ou manquante sur le document scanné."
+}
+```
+
+## 2. Voir le Motif de Rejet (Tous rôles)
+Le champ `motif_rejet` est désormais inclus dans la réponse de tous les appels `GET` (liste ou détails d'un PV).
+
+- **Structure de l'objet PV** :
+```json
+{
+  "id": 12,
+  "status": "REJETE",
+  "motif_rejet": "Code B - Erreur matérielle dans le calcul des voix.",
+  ...
+}
+```
+
+## 3. Liste des PVs Rejetés (Administrateur uniquement)
+Un nouveau point d'entrée permet à l'administrateur de centraliser tous les contentieux.
+
+**Endpoint** : `GET /api/pvs/rejected/`
+
+- **Retourne** : Une liste de tous les PVs ayant le statut `REJETE`, incluant tous les détails (agent, bureau, résultats, motif).
+
+## 4. Accès Président
+Les présidents conservent l'accès aux PVs de leurs agents via l'endpoint classique `GET /api/pvs/`, quel que soit le statut (Soumis, Validé ou Rejeté). Ils peuvent également filtrer côté client si nécessaire.
